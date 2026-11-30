@@ -404,7 +404,7 @@ export default function PostDetail() {
         )}
       </div>
 
-      {/* ========== コメント ========== */
+      {/* ========== コメント ========== */}
       <section id="comments" className="mt-4">
         <div className="card p-6">
           <h2 className="text-lg font-semibold text-primary mb-3">コメント</h2>
