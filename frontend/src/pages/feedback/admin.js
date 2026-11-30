@@ -127,9 +127,12 @@ export default function FeedbackAdminPage() {
 
   if (authReady && (!user || !isAdmin)) {
     return (
+      <>
+      <Head><meta name="robots" content="noindex" /></Head>
       <main className="page-wrap text-center py-20">
         <p className="text-secondary">このページは存在しません</p>
       </main>
+      </>
     );
   }
 
@@ -138,7 +141,7 @@ export default function FeedbackAdminPage() {
 
   return (
     <>
-    <Head><title>お問い合わせ 管理 | Post Share</title></Head>
+    <Head><title>お問い合わせ 管理 | Post Share</title><meta name="robots" content="noindex" /></Head>
     <main className="max-w-2xl mx-auto px-5 py-12">
       <h1 className="text-2xl font-bold text-primary mb-6">お問い合わせ — 管理</h1>
 

@@ -46,7 +46,7 @@ export default function FeedbackListPage() {
 
   return (
     <>
-    <Head><title>応答状況 | Post Share</title></Head>
+    <Head><title>応答状況 | Post Share</title><meta name="robots" content="noindex" /></Head>
     <main className="max-w-2xl mx-auto px-5 py-12">
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold text-primary">応答状況</h1>

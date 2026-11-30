@@ -30,15 +30,15 @@ export default function ContactViewPage() {
       .finally(() => setLoading(false));
   }, [token]);
 
-  if (loading) return <main className="page-wrap"><p className="text-secondary text-sm">読み込み中…</p></main>;
-  if (error)   return <main className="page-wrap"><p className="text-error">{error}</p></main>;
-  if (!item)   return null;
+  if (loading) return <><Head><meta name="robots" content="noindex" /></Head><main className="page-wrap"><p className="text-secondary text-sm">読み込み中…</p></main></>;
+  if (error)   return <><Head><meta name="robots" content="noindex" /></Head><main className="page-wrap"><p className="text-error">{error}</p></main></>;
+  if (!item)   return <Head><meta name="robots" content="noindex" /></Head>;
 
   const statusStyle = STATUS_STYLE[item.status] || STATUS_STYLE['未回答'];
 
   return (
     <>
-    <Head><title>応答状況 | Post Share</title></Head>
+    <Head><title>応答状況 | Post Share</title><meta name="robots" content="noindex" /></Head>
     <main className="max-w-lg mx-auto px-5 py-16 space-y-6">
       <h1 className="text-2xl font-bold text-primary">応答状況</h1>
 

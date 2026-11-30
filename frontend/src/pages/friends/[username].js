@@ -35,16 +35,19 @@ export default function FriendPostsPage() {
 
   if (authReady && !user) {
     return (
+      <>
+      <Head><meta name="robots" content="noindex" /></Head>
       <main className="page-wrap text-center py-20">
         <p className="text-secondary mb-4">ログインが必要です</p>
         <Link href="/auth/login" className="btn-primary">ログイン</Link>
       </main>
+      </>
     );
   }
 
   return (
     <>
-    <Head><title>{username ? `${username}の投稿` : '投稿'} | Post Share</title></Head>
+    <Head><title>{username ? `${username}の投稿` : '投稿'} | Post Share</title><meta name="robots" content="noindex" /></Head>
     <main className="page-wrap">
       <div className="flex items-center gap-3 mb-6">
         <button type="button" onClick={() => router.back()} className="btn-ghost btn-sm">戻る</button>
