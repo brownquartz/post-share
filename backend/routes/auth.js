@@ -66,11 +66,9 @@ router.post("/signup", async (req, res) => {
       stack: err.stack,
     });
 
-    // 代表的なエラーをHTTP化
+    // クライアントには汎用メッセージのみ（内部のテーブル/カラム名は返さない）。詳細は上のログで確認する。
     if (err.code === "23505") return res.status(409).json({ status: "error", message: "Username already taken" });
     if (err.code === "23502") return res.status(400).json({ status: "error", message: "Missing required field" });
-    if (err.code === "42P01") return res.status(500).json({ status: "error", message: "Table not found: users" });
-    if (err.code === "42703") return res.status(500).json({ status: "error", message: "Column name mismatch" });
 
     return res.status(500).json({ status: "error", message: "Server error" });
   }
