@@ -379,16 +379,27 @@ export default function PostDetail() {
         {content && <article className="mt-6 prose dark:prose-invert max-w-none" dangerouslySetInnerHTML={{ __html: content }} />}
         {attachments.length > 0 && (
           <div className="mt-5 pt-5 border-t border-gray-200 dark:border-gray-700">
-            <h3 className="text-sm font-semibold text-secondary mb-3">添付ファイル ({attachments.length})</h3>
-            <ul className="space-y-2">
-              {attachments.map((att, i) => (
-                <li key={i} className="flex items-center gap-3 text-sm">
-                  <span className="truncate flex-1 text-secondary">{att.name}</span>
-                  <span className="text-xs text-muted shrink-0">{formatFileSize(att.size)}</span>
-                  <button type="button" onClick={() => downloadFile(att)} className="btn-ghost btn-xs shrink-0">↓ ダウンロード</button>
-                </li>
-              ))}
-            </ul>
+            <h3 className="text-sm font-semibold text-secondary mb-3">添付 ({attachments.length})</h3>
+            {attachments.some(a => a.type?.startsWith('image/')) && (
+              <div className="flex flex-wrap gap-2 mb-3">
+                {attachments.filter(a => a.type?.startsWith('image/')).map((att, i) => (
+                  <img key={i} src={`data:${att.type};base64,${att.data}`} alt={att.name}
+                    className="max-w-xs max-h-48 object-contain rounded-lg border border-gray-200 dark:border-gray-700 cursor-pointer"
+                    onClick={() => { const w = window.open(); w.document.write(`<img src="data:${att.type};base64,${att.data}" style="max-width:100%">`); }} />
+                ))}
+              </div>
+            )}
+            {attachments.some(a => !a.type?.startsWith('image/')) && (
+              <ul className="space-y-2">
+                {attachments.filter(a => !a.type?.startsWith('image/')).map((att, i) => (
+                  <li key={i} className="flex items-center gap-3 text-sm">
+                    <span className="truncate flex-1 text-secondary">{att.name}</span>
+                    <span className="text-xs text-muted shrink-0">{formatFileSize(att.size)}</span>
+                    <button type="button" onClick={() => downloadFile(att)} className="btn-ghost btn-xs shrink-0">↓ ダウンロード</button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         )}
       </div>

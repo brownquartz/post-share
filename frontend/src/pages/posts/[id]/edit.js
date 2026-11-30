@@ -103,8 +103,7 @@ export default function EditPostPage() {
     })();
   }, [id, aid, postId, oldHash]);
 
-  function handleFileSelect(e) {
-    const files = Array.from(e.target.files || []);
+  function addFiles(files) {
     for (const file of files) {
       if (file.size > 5 * 1024 * 1024) { alert(`${file.name}は5MB以下にしてください`); continue; }
       const reader = new FileReader();
@@ -114,9 +113,10 @@ export default function EditPostPage() {
       };
       reader.readAsDataURL(file);
     }
-    e.target.value = '';
   }
 
+  function handleImageSelect(e) { addFiles(Array.from(e.target.files || [])); e.target.value = ''; }
+  function handleFileSelect(e) { addFiles(Array.from(e.target.files || [])); e.target.value = ''; }
   function removeAttachment(idx) { setAttachments(prev => prev.filter((_, i) => i !== idx)); }
   function formatFileSize(bytes) {
     if (!bytes) return '';
@@ -162,6 +162,9 @@ export default function EditPostPage() {
     finally { setSaving(false); }
   }
 
+  const imageAtts = attachments.filter(a => a.type?.startsWith('image/'));
+  const fileAtts  = attachments.filter(a => !a.type?.startsWith('image/'));
+
   return (
     <main className="page-wrap">
       <div className="flex items-center justify-between gap-3 mb-6">
@@ -191,21 +194,37 @@ export default function EditPostPage() {
             </div>
           </div>
 
-          <div>
-            <label className="label">添付ファイル <span className="text-muted font-normal text-xs">（1ファイル5MB以下）</span></label>
-            <label className="btn-ghost btn-sm cursor-pointer inline-flex items-center gap-1.5 mt-1">
-              📎 ファイルを追加
-              <input type="file" multiple className="hidden" onChange={handleFileSelect} />
-            </label>
-            {attachments.length > 0 && (
-              <ul className="mt-2 space-y-1">
-                {attachments.map((att, i) => (
+          <div className="space-y-3">
+            <label className="label">添付</label>
+            <div className="flex gap-3">
+              <label className="btn-ghost btn-sm cursor-pointer inline-flex items-center gap-1.5">
+                🖼 画像
+                <input type="file" multiple accept="image/*" className="hidden" onChange={handleImageSelect} />
+              </label>
+              <label className="btn-ghost btn-sm cursor-pointer inline-flex items-center gap-1.5">
+                📎 ファイル
+                <input type="file" multiple accept="application/*,text/*,audio/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.csv" className="hidden" onChange={handleFileSelect} />
+              </label>
+            </div>
+            {imageAtts.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {attachments.map((att, i) => att.type?.startsWith('image/') ? (
+                  <div key={i} className="relative group w-20 h-20">
+                    <img src={`data:${att.type};base64,${att.data}`} alt={att.name} className="w-full h-full object-cover rounded-lg border border-gray-200 dark:border-gray-700" />
+                    <button type="button" onClick={() => removeAttachment(i)} className="absolute top-0.5 right-0.5 w-5 h-5 bg-black/60 text-white text-xs rounded-full items-center justify-center hidden group-hover:flex">×</button>
+                  </div>
+                ) : null)}
+              </div>
+            )}
+            {fileAtts.length > 0 && (
+              <ul className="space-y-1">
+                {attachments.map((att, i) => !att.type?.startsWith('image/') ? (
                   <li key={i} className="flex items-center gap-2 text-sm text-secondary">
                     <span className="truncate max-w-xs">{att.name}</span>
                     <span className="text-xs text-muted shrink-0">({formatFileSize(att.size)})</span>
                     <button type="button" onClick={() => removeAttachment(i)} className="text-xs text-red-400 hover:text-red-300 shrink-0">×</button>
                   </li>
-                ))}
+                ) : null)}
               </ul>
             )}
           </div>
