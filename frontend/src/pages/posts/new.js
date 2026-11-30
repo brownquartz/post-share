@@ -1,4 +1,4 @@
-// src/pages/posts/new.js
+﻿// src/pages/posts/new.js
 import Head from "next/head";
 import { useState, useEffect } from "react";
 import dynamic from "next/dynamic";
@@ -8,7 +8,6 @@ import { useAuth } from "../../context/AuthContext";
 
 const ReactQuill = dynamic(() => import("react-quill-new"), { ssr: false });
 
-// Quill toolbar with image upload handler (base64 embed)
 const quillModules = {
   toolbar: {
     container: [
@@ -27,10 +26,7 @@ const quillModules = {
         input.onchange = () => {
           const file = input.files?.[0];
           if (!file) return;
-          if (file.size > 5 * 1024 * 1024) {
-            alert('画像サイズは5MB以下にしてください');
-            return;
-          }
+          if (file.size > 5 * 1024 * 1024) { alert('画像サイズは5MB以下にしてください'); return; }
           const reader = new FileReader();
           reader.onload = (e) => {
             const quill = this.quill;
@@ -45,9 +41,7 @@ const quillModules = {
   }
 };
 
-function sha256Hex(str) {
-  return CryptoJS.SHA256(str).toString();
-}
+function sha256Hex(str) { return CryptoJS.SHA256(str).toString(); }
 
 export default function NewPostPage() {
   const { user, authReady } = useAuth();
@@ -58,6 +52,7 @@ export default function NewPostPage() {
   const [useMyId, setUseMyId] = useState(!!user);
   const [errorMsg, setErrorMsg] = useState("");
   const [loading, setLoading] = useState(false);
+  const [attachments, setAttachments] = useState([]);
 
   const [viewPolicy, setViewPolicy] = useState("public_open");
   const [viewPassword, setViewPassword] = useState("");
@@ -66,16 +61,10 @@ export default function NewPostPage() {
   const [commentCreatePolicy, setCommentCreatePolicy] = useState("anyone");
   const [commentModeratePolicy, setCommentModeratePolicy] = useState("none");
 
-  // ログイン状態が確定したらデフォルト値を更新
   useEffect(() => {
     if (!authReady) return;
-    if (user) {
-      setEditPolicy("owner");
-      setCommentModeratePolicy("owner");
-    } else {
-      setEditPolicy("none");
-      setCommentModeratePolicy("none");
-    }
+    if (user) { setEditPolicy("owner"); setCommentModeratePolicy("owner"); }
+    else { setEditPolicy("none"); setCommentModeratePolicy("none"); }
   }, [authReady, user]);
 
   useEffect(() => {
@@ -85,11 +74,30 @@ export default function NewPostPage() {
     }
   }, [viewPolicy]);
 
-  useEffect(() => {
-    if (useMyId && user) setpostId(user?.username ?? "");
-  }, [useMyId, user]);
-
+  useEffect(() => { if (useMyId && user) setpostId(user?.username ?? ""); }, [useMyId, user]);
   useEffect(() => { if (!useMyId) setpostId(""); }, [useMyId]);
+
+  function handleFileSelect(e) {
+    const files = Array.from(e.target.files || []);
+    for (const file of files) {
+      if (file.size > 5 * 1024 * 1024) { alert(`${file.name}は5MB以下にしてください`); continue; }
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const base64 = ev.target.result.split(',')[1];
+        setAttachments(prev => [...prev, { name: file.name, type: file.type, size: file.size, data: base64 }]);
+      };
+      reader.readAsDataURL(file);
+    }
+    e.target.value = '';
+  }
+
+  function removeAttachment(idx) { setAttachments(prev => prev.filter((_, i) => i !== idx)); }
+  function formatFileSize(bytes) {
+    if (!bytes) return '';
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+  }
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -112,8 +120,10 @@ export default function NewPostPage() {
         body.postPassword = hash;
         sessionStorage.setItem(`view:post:${postId}`, hash);
         sessionStorage.setItem(`view:${postId}`, hash);
+        body.attachments = attachments.map(a => ({ ...a, data: CryptoJS.AES.encrypt(a.data, hash).toString() }));
       } else {
         body.content = postContent;
+        body.attachments = attachments;
       }
 
       const res = await fetch(`${API_BASE}/api/posts`, {
@@ -182,7 +192,6 @@ export default function NewPostPage() {
               <span>作成者のみ</span>
             </label>
           </div>
-
           {viewPolicy === "public_password" && (
             <div className="mt-3">
               <label className="label">パスワード</label>
@@ -209,6 +218,25 @@ export default function NewPostPage() {
           <div className="quill-wrap rich-quill">
             <ReactQuill theme="snow" value={postContent} onChange={setPostContent} modules={quillModules} />
           </div>
+        </div>
+
+        <div>
+          <label className="label">添付ファイル <span className="text-muted font-normal text-xs">（1ファイル5MB以下）</span></label>
+          <label className="btn-ghost btn-sm cursor-pointer inline-flex items-center gap-1.5 mt-1">
+            📎 ファイルを追加
+            <input type="file" multiple className="hidden" onChange={handleFileSelect} />
+          </label>
+          {attachments.length > 0 && (
+            <ul className="mt-2 space-y-1">
+              {attachments.map((att, i) => (
+                <li key={i} className="flex items-center gap-2 text-sm text-secondary">
+                  <span className="truncate max-w-xs">{att.name}</span>
+                  <span className="text-xs text-muted shrink-0">({formatFileSize(att.size)})</span>
+                  <button type="button" onClick={() => removeAttachment(i)} className="text-xs text-red-400 hover:text-red-300 shrink-0">×</button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
 
         {(viewPolicy === "public_open" || viewPolicy === "public_password") && (

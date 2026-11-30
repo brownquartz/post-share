@@ -1,4 +1,4 @@
-// backend/routes/posts.js
+﻿// backend/routes/posts.js
 const express = require("express");
 const router = express.Router();
 const pool = require("../db");

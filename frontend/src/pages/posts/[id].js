@@ -30,6 +30,7 @@ export default function PostDetail() {
   const [createdAt, setCreatedAt] = useState("");
   const [expiresAt, setExpiresAt] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [attachments, setAttachments] = useState([]);
   const [copied, setCopied] = useState(false);
   const [ownerUsername, setOwnerUsername] = useState("");
   const [friendStatus, setFriendStatus] = useState(null); // null | 'self' | 'none' | 'pending_sent' | 'pending_received' | 'accepted'
@@ -115,6 +116,17 @@ export default function PostDetail() {
             else { setContent(DOMPurify.sanitize(html)); }
           }
         } else { setContent(DOMPurify.sanitize(post.content || "")); }
+        const rawAtts = Array.isArray(post.attachments) ? post.attachments : [];
+        if (isEncrypted && hashedPassword) {
+          setAttachments(rawAtts.map(att => {
+            try {
+              const dec = CryptoJS.AES.decrypt(att.data, hashedPassword).toString(CryptoJS.enc.Utf8);
+              return { ...att, data: dec };
+            } catch { return att; }
+          }));
+        } else {
+          setAttachments(rawAtts);
+        }
         const ownerUserId = post.ownerUserId ?? post.userId;
         const isOwner = !!user && ownerUserId != null && Number(user.id) === Number(ownerUserId);
         const isAnyoneAuthed = post.editPolicy === "anyone" && !!postId && !!hashedPassword && String(post.postId) === String(postId);
@@ -148,6 +160,27 @@ export default function PostDetail() {
       router.replace("/posts/view-all");
     }
   }, [postViewPolicy, user, router]);
+
+  function formatFileSize(bytes) {
+    if (!bytes) return '';
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+  }
+
+  function downloadFile(att) {
+    if (typeof window === 'undefined') return;
+    try {
+      const binary = atob(att.data);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      const blob = new Blob([bytes], { type: att.type || 'application/octet-stream' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = att.name; a.click();
+      URL.revokeObjectURL(url);
+    } catch { alert('ダウンロードに失敗しました'); }
+  }
 
   async function handleDelete() {
     if (!id) return alert("Invalid post id");
@@ -344,9 +377,23 @@ export default function PostDetail() {
         {loading && <p className="mt-6 text-secondary text-sm">読み込み中…</p>}
         {error   && <p className="mt-6 text-error">{error}</p>}
         {content && <article className="mt-6 prose dark:prose-invert max-w-none" dangerouslySetInnerHTML={{ __html: content }} />}
+        {attachments.length > 0 && (
+          <div className="mt-5 pt-5 border-t border-gray-200 dark:border-gray-700">
+            <h3 className="text-sm font-semibold text-secondary mb-3">添付ファイル ({attachments.length})</h3>
+            <ul className="space-y-2">
+              {attachments.map((att, i) => (
+                <li key={i} className="flex items-center gap-3 text-sm">
+                  <span className="truncate flex-1 text-secondary">{att.name}</span>
+                  <span className="text-xs text-muted shrink-0">{formatFileSize(att.size)}</span>
+                  <button type="button" onClick={() => downloadFile(att)} className="btn-ghost btn-xs shrink-0">↓ ダウンロード</button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
 
-      {/* ========== コメント ========== */}
+      {/* ========== コメント ========== */
       <section id="comments" className="mt-4">
         <div className="card p-6">
           <h2 className="text-lg font-semibold text-primary mb-3">コメント</h2>

@@ -1,4 +1,4 @@
-// pages/posts/[id]/edit.js
+﻿// pages/posts/[id]/edit.js
 import { useRouter } from "next/router";
 import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
@@ -26,10 +26,7 @@ const quillModules = {
         input.onchange = () => {
           const file = input.files?.[0];
           if (!file) return;
-          if (file.size > 5 * 1024 * 1024) {
-            alert('画像サイズは5MB以下にしてください');
-            return;
-          }
+          if (file.size > 5 * 1024 * 1024) { alert('画像サイズは5MB以下にしてください'); return; }
           const reader = new FileReader();
           reader.onload = (e) => {
             const quill = this.quill;
@@ -57,6 +54,7 @@ export default function EditPostPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [attachments, setAttachments] = useState([]);
 
   const oldHash = useMemo(() => {
     if (typeof window === "undefined") return "";
@@ -64,7 +62,6 @@ export default function EditPostPage() {
   }, [aid]);
 
   const postId = useMemo(() => (aid ? String(aid).trim() : ""), [aid]);
-
   const isPasswordPost = viewPolicy === "public_password";
 
   useEffect(() => {
@@ -84,19 +81,49 @@ export default function EditPostPage() {
         setEditPolicy(post.editPolicy || "anyone");
         setViewPolicy(post.viewPolicy || "public_open");
 
+        const rawAtts = Array.isArray(post.attachments) ? post.attachments : [];
         if (post.viewPolicy === "public_password") {
           if (!oldHash) { setError("認証情報がありません（検索画面からパスワードを入力して入り直してください）"); return; }
           const bytes = CryptoJS.AES.decrypt(post.content, oldHash);
           const decoded = bytes.toString(CryptoJS.enc.Utf8);
           if (!decoded) throw new Error("復号に失敗しました（パスワードを確認）");
           setHtml(decoded);
+          setAttachments(rawAtts.map(att => {
+            try {
+              const dec = CryptoJS.AES.decrypt(att.data, oldHash).toString(CryptoJS.enc.Utf8);
+              return { ...att, data: dec };
+            } catch { return att; }
+          }));
         } else {
           setHtml(post.content || "");
+          setAttachments(rawAtts);
         }
       } catch (e) { setError(e.message || "Error"); }
       finally { setLoading(false); }
     })();
   }, [id, aid, postId, oldHash]);
+
+  function handleFileSelect(e) {
+    const files = Array.from(e.target.files || []);
+    for (const file of files) {
+      if (file.size > 5 * 1024 * 1024) { alert(`${file.name}は5MB以下にしてください`); continue; }
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const base64 = ev.target.result.split(',')[1];
+        setAttachments(prev => [...prev, { name: file.name, type: file.type, size: file.size, data: base64 }]);
+      };
+      reader.readAsDataURL(file);
+    }
+    e.target.value = '';
+  }
+
+  function removeAttachment(idx) { setAttachments(prev => prev.filter((_, i) => i !== idx)); }
+  function formatFileSize(bytes) {
+    if (!bytes) return '';
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+  }
 
   async function handleSave(e) {
     e.preventDefault?.();
@@ -108,17 +135,19 @@ export default function EditPostPage() {
       const qs = new URLSearchParams();
       if (postId && oldHash) { qs.set("postId", postId); qs.set("password", oldHash); }
 
-      let contentToSave = html;
-      const body = { title, content: contentToSave, editPolicy };
+      const body = { title, content: html, editPolicy };
 
       if (isPasswordPost) {
         const newHash = newViewPassword ? CryptoJS.SHA256(newViewPassword).toString() : oldHash;
         body.content = CryptoJS.AES.encrypt(html, newHash).toString();
+        body.attachments = attachments.map(a => ({ ...a, data: CryptoJS.AES.encrypt(a.data, newHash).toString() }));
         if (newViewPassword) {
           body.newPassword = newHash;
           sessionStorage.setItem(`view:${aid}`, newHash);
           sessionStorage.setItem(`view:post:${aid}`, newHash);
         }
+      } else {
+        body.attachments = attachments;
       }
 
       const res = await fetch(`${API_BASE}/api/posts/${id}?${qs.toString()}`, {
@@ -160,6 +189,25 @@ export default function EditPostPage() {
             <div className="quill-wrap rich-quill">
               <ReactQuill theme="snow" value={html} onChange={setHtml} modules={quillModules} />
             </div>
+          </div>
+
+          <div>
+            <label className="label">添付ファイル <span className="text-muted font-normal text-xs">（1ファイル5MB以下）</span></label>
+            <label className="btn-ghost btn-sm cursor-pointer inline-flex items-center gap-1.5 mt-1">
+              📎 ファイルを追加
+              <input type="file" multiple className="hidden" onChange={handleFileSelect} />
+            </label>
+            {attachments.length > 0 && (
+              <ul className="mt-2 space-y-1">
+                {attachments.map((att, i) => (
+                  <li key={i} className="flex items-center gap-2 text-sm text-secondary">
+                    <span className="truncate max-w-xs">{att.name}</span>
+                    <span className="text-xs text-muted shrink-0">({formatFileSize(att.size)})</span>
+                    <button type="button" onClick={() => removeAttachment(i)} className="text-xs text-red-400 hover:text-red-300 shrink-0">×</button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
           <div>
