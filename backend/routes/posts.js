@@ -279,7 +279,7 @@ router.post(
         viewPolicy, editPolicy, deletePolicy,
         commentCreatePolicy, commentModeratePolicy,
         userId,
-        Array.isArray(req.body.attachments) ? req.body.attachments : [],
+        JSON.stringify(Array.isArray(req.body.attachments) ? req.body.attachments : []),
       ]
     );
 
@@ -330,7 +330,7 @@ router.put(
     }
     if (req.body.attachments != null && Array.isArray(req.body.attachments)) {
       sets.push(`attachments = $${i++}`);
-      vals.push(req.body.attachments);
+      vals.push(JSON.stringify(req.body.attachments));
     }
 
     if (sets.length === 0) return res.status(400).json({ status: "error", message: "Nothing to update" });
