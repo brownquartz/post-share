@@ -119,7 +119,7 @@ export default function ViewPosts() {
 
   return (
     <>
-    <Head><title>投稿を見る | Post Share</title></Head>
+    <Head><title>投稿を見る | Post Share</title><meta name="robots" content="noindex" /></Head>
     <main className="page-wrap-md">
       <h1 className="page-title">投稿を見る</h1>
 

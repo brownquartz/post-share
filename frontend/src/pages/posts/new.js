@@ -149,7 +149,7 @@ export default function NewPostPage() {
 
   return (
     <>
-    <Head><title>投稿を作成 | Post Share</title></Head>
+    <Head><title>投稿を作成 | Post Share</title><meta name="robots" content="noindex" /></Head>
     <main className="page-wrap-md">
       <h1 className="page-title mb-8">投稿を作成</h1>
 

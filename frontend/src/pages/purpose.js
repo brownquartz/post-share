@@ -3,7 +3,11 @@ import Head from 'next/head';
 export default function PurposePage() {
   return (
     <>
-    <Head><title>このサービスについて | Post Share</title></Head>
+    <Head>
+      <title>このサービスについて | Post Share</title>
+      <meta name="description" content="Post Shareは、SNSに出すほどでもない情報をIDで手軽に共有できるWebサービスです。アカウント不要・パスワード保護・友だち限定公開に対応。" />
+      <link rel="canonical" href="https://post-share.brwqz.net/purpose" />
+    </Head>
     <main className="max-w-lg mx-auto px-5 py-16">
       <h1 className="text-3xl font-bold text-primary mb-6">このサービスについて</h1>
 

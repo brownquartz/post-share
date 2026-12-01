@@ -30,7 +30,7 @@ export default function SignUp() {
 
   return (
     <>
-    <Head><title>新規登録 | Post Share</title></Head>
+    <Head><title>新規登録 | Post Share</title><meta name="robots" content="noindex" /></Head>
     <main className="page-wrap-sm">
       <h1 className="page-title mb-8">新規登録</h1>
       <form onSubmit={handleSubmit} className="space-y-4">
