@@ -169,7 +169,8 @@ router.get(
       `SELECT id, title, content, post_id, post_password_hash,
               owner_user_id, view_policy, edit_policy, delete_policy,
               comment_create_policy, comment_moderate_policy,
-              created_at AS "createdAt", expires_at AS "expiresAt"
+              created_at AS "createdAt", expires_at AS "expiresAt",
+              attachments
          FROM posts WHERE id = $1`,
       [id]
     );
@@ -209,6 +210,7 @@ router.get(
       canDelete: canDelete(p, flags),
       canComment: canCommentCreate(p, flags),
       canModerateComments: canCommentModerate(p, flags),
+      attachments: p.attachments || [],
     });
   })
 );
@@ -268,15 +270,16 @@ router.post(
           post_id, post_password_hash,
           view_policy, edit_policy, delete_policy,
           comment_create_policy, comment_moderate_policy,
-          owner_user_id)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+          owner_user_id, attachments)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
        RETURNING id`,
       [
         title, content,
         postId, viewPasswordHash,
         viewPolicy, editPolicy, deletePolicy,
         commentCreatePolicy, commentModeratePolicy,
-        userId // 未ログインなら null
+        userId,
+        Array.isArray(req.body.attachments) ? req.body.attachments : [],
       ]
     );
 
@@ -324,6 +327,10 @@ router.put(
     if (newPassword != null && /^[0-9a-f]{64}$/i.test(newPassword)) {
       sets.push(`post_password_hash = $${i++}`);
       vals.push(newPassword.toLowerCase());
+    }
+    if (req.body.attachments != null && Array.isArray(req.body.attachments)) {
+      sets.push(`attachments = $${i++}`);
+      vals.push(req.body.attachments);
     }
 
     if (sets.length === 0) return res.status(400).json({ status: "error", message: "Nothing to update" });
